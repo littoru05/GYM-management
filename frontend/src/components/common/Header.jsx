@@ -5,6 +5,7 @@ import { useLogout } from '../../hooks/useAuth.js'
 import { formatBadgeCount } from '../../hooks/useNotifications.js'
 import notificationService from '../../services/notificationService.js'
 import NotificationDetailModal from './NotificationDetailModal.jsx'
+import ConfirmDialog from './ConfirmDialog.jsx'
 import { formatRelativeTime } from '../../utils/formatters.js'
 
 /**
@@ -32,6 +33,8 @@ function Header({
   const [isOpenDropdown, setIsOpenDropdown] = useState(false)
   const [selectedNotification, setSelectedNotification] = useState(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false)
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
   const dropdownRef = useRef(null)
 
   const [unreadCount, setUnreadCount] = useState(
@@ -164,6 +167,17 @@ function Header({
       await notificationService.markAllAsRead()
     } catch (err) {
       console.error('Lỗi khi gọi API markAllAsRead:', err)
+    }
+  }
+
+  const handleConfirmLogout = async () => {
+    if (isLoggingOut) return
+    setIsLoggingOut(true)
+    try {
+      await handleLogout()
+    } finally {
+      setIsLoggingOut(false)
+      setIsLogoutConfirmOpen(false)
     }
   }
 
@@ -402,7 +416,10 @@ function Header({
           {/* NÚT ĐĂNG XUẤT */}
           <button
             type="button"
-            onClick={handleLogout}
+            onClick={() => {
+              setIsOpenDropdown(false)
+              setIsLogoutConfirmOpen(true)
+            }}
             id="header-logout-btn"
             aria-label="Đăng xuất"
             title="Đăng xuất khỏi hệ thống"
@@ -433,6 +450,25 @@ function Header({
             console.error('Lỗi khi gọi API markAsRead từ modal:', err)
           }
         }}
+      />
+      {/* MODAL XÁC NHẬN ĐĂNG XUẤT (UC05) */}
+      <ConfirmDialog
+        open={isLogoutConfirmOpen}
+        onClose={() => {
+          if (!isLoggingOut) {
+            setIsLogoutConfirmOpen(false)
+          }
+        }}
+        onConfirm={handleConfirmLogout}
+        title="Xác nhận đăng xuất"
+        message="Bạn có chắc chắn muốn đăng xuất khỏi hệ thống?"
+        confirmLabel="Đăng xuất"
+        cancelLabel="Hủy"
+        variant="danger"
+        loading={isLoggingOut}
+        icon={LogOut}
+        cancelButtonProps={{ id: 'logout-cancel-btn', 'data-testid': 'logout-cancel-btn' }}
+        confirmButtonProps={{ id: 'logout-confirm-btn', 'data-testid': 'logout-confirm-btn' }}
       />
     </>
   )

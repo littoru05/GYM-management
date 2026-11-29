@@ -36,6 +36,15 @@ public class Member extends BaseEntity {
     @Column(name = "join_date", nullable = false)
     private LocalDate joinDate;
 
+    @Column(name = "gender", length = 20)
+    private String gender;
+
+    @Column(name = "address", length = 255)
+    private String address;
+
+    @Column(name = "health_note", columnDefinition = "TEXT")
+    private String healthNote;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     @Builder.Default

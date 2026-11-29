@@ -7,7 +7,8 @@ import Input from '../../components/common/Input'
 import Select from '../../components/common/Select'
 import Textarea from '../../components/common/Textarea'
 import Button from '../../components/common/Button'
-import { useCreateMember, useUpdateMember } from '../../hooks/useMembers'
+import { useCreateMember, useMemberQuery, useUpdateMember } from '../../hooks/useMembers'
+import { buildMemberSubmitPayload, mapMemberApiToForm } from './memberHelpers'
 
 const schema = yup.object({
   name: yup.string().trim().required('Họ tên không được để trống'),
@@ -20,7 +21,7 @@ const schema = yup.object({
   dob: yup.string().nullable().transform((v) => v || null),
   gender: yup.string().nullable().transform((v) => v || null),
   address: yup.string().nullable().transform((v) => v || null),
-  healthNotes: yup.string().nullable().transform((v) => v || null),
+  healthNote: yup.string().nullable().transform((v) => v || null),
 })
 
 const GENDER_OPTIONS = [
@@ -30,34 +31,36 @@ const GENDER_OPTIONS = [
 ]
 
 function MemberFormModal({ open, onClose, member }) {
-  const isEdit = Boolean(member)
+  const isEdit = Boolean(member?.id)
   const createMutation = useCreateMember()
   const updateMutation = useUpdateMember()
   const isSubmitting = createMutation.isPending || updateMutation.isPending
+
+  const { data: memberDetail } = useMemberQuery(member?.id, {
+    enabled: open && isEdit,
+  })
 
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm({ resolver: yupResolver(schema) })
 
   useEffect(() => {
     if (open) {
-      reset({
-        name: member?.name || '',
-        phone: member?.phone || '',
-        email: member?.email || '',
-        dob: member?.dob || '',
-        gender: member?.gender || '',
-        address: member?.address || '',
-        healthNotes: member?.healthNotes || '',
-      })
+      reset(mapMemberApiToForm(member))
     }
   }, [open, member, reset])
 
+  useEffect(() => {
+    if (open && isEdit && memberDetail && !isDirty) {
+      reset(mapMemberApiToForm(memberDetail))
+    }
+  }, [open, isEdit, memberDetail, isDirty, reset])
+
   const onSubmit = (values) => {
-    const payload = { ...values }
+    const payload = buildMemberSubmitPayload(values, { isEdit })
     if (isEdit) {
       updateMutation.mutate(
         { id: member.id, payload },
@@ -112,8 +115,8 @@ function MemberFormModal({ open, onClose, member }) {
             placeholder="Sức khỏe tốt, không có bệnh nền"
             rows={3}
             containerClassName="col-span-2"
-            error={errors.healthNotes?.message}
-            {...register('healthNotes')}
+            error={errors.healthNote?.message}
+            {...register('healthNote')}
           />
         </div>
 

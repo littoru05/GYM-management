@@ -34,9 +34,12 @@ public class MemberMapper {
                 .code(memberCode)
                 .name(req.getName() != null ? req.getName().trim() : null)
                 .phone(req.getPhone() != null ? req.getPhone().trim() : null)
-                .email(req.getEmail() != null && !req.getEmail().isBlank() ? req.getEmail().trim() : null)
+                .email(trimToNull(req.getEmail()))
                 .dob(req.getDob())
                 .joinDate(req.getJoinDate() != null ? req.getJoinDate() : LocalDate.now())
+                .gender(trimToNull(req.getGender()))
+                .address(trimToNull(req.getAddress()))
+                .healthNote(trimToNull(req.getHealthNotes()))
                 .status(MemberStatus.ACTIVE)
                 .avatar(avatar)
                 .build();
@@ -58,9 +61,12 @@ public class MemberMapper {
                 .code(code.trim().toUpperCase())
                 .name(dto.getName())
                 .phone(dto.getPhone() != null ? dto.getPhone().trim() : null)
-                .email(dto.getEmail())
+                .email(trimToNull(dto.getEmail()))
                 .dob(dto.getDob())
                 .joinDate(dto.getJoinDate() != null ? dto.getJoinDate() : LocalDate.now())
+                .gender(trimToNull(dto.getGender()))
+                .address(trimToNull(dto.getAddress()))
+                .healthNote(trimToNull(dto.getHealthNotes()))
                 .status(status)
                 .avatar(dto.getAvatar() != null ? dto.getAvatar() : "https://i.pravatar.cc/150?u=" + code)
                 .build();
@@ -91,6 +97,7 @@ public class MemberMapper {
         if (dto.getDob() != null) {
             entity.setDob(dto.getDob());
         }
+        applyProfileFields(dto, entity);
         if (dto.getAvatar() != null && !dto.getAvatar().isBlank()) {
             entity.setAvatar(dto.getAvatar().trim());
         }
@@ -121,6 +128,7 @@ public class MemberMapper {
         if (dto.getJoinDate() != null) {
             entity.setJoinDate(dto.getJoinDate());
         }
+        applyProfileFields(dto, entity);
         if (dto.getStatus() != null && !dto.getStatus().trim().isEmpty()) {
             try {
                 entity.setStatus(MemberStatus.valueOf(dto.getStatus().toUpperCase()));
@@ -164,6 +172,9 @@ public class MemberMapper {
                 .email(entity.getEmail())
                 .dob(entity.getDob())
                 .joinDate(entity.getJoinDate())
+                .gender(entity.getGender())
+                .address(entity.getAddress())
+                .healthNotes(entity.getHealthNote())
                 .membershipId(msId)
                 .membershipName(msName)
                 .expiryDate(expiryDate)
@@ -185,5 +196,21 @@ public class MemberMapper {
         } else {
             return MemberStatus.ACTIVE;
         }
+    }
+
+    private void applyProfileFields(MemberDto dto, Member entity) {
+        if (dto.getGender() != null) {
+            entity.setGender(trimToNull(dto.getGender()));
+        }
+        if (dto.getAddress() != null) {
+            entity.setAddress(trimToNull(dto.getAddress()));
+        }
+        if (dto.getHealthNotes() != null) {
+            entity.setHealthNote(trimToNull(dto.getHealthNotes()));
+        }
+    }
+
+    private String trimToNull(String value) {
+        return (value == null || value.isBlank()) ? null : value.trim();
     }
 }

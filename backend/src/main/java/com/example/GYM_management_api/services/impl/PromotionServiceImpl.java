@@ -70,9 +70,26 @@ public class PromotionServiceImpl implements IPromotionService {
     @Override
     @Transactional(readOnly = true)
     public List<PromotionDto> getAllActivePromotions() {
+        LocalDate today = LocalDate.now();
         return promotionRepository.findByStatus(CommonStatus.ACTIVE).stream()
+                .filter(promo -> isPromotionCurrentlyActive(promo, today))
                 .map(promotionMapper::toDto)
                 .collect(Collectors.toList());
+    }
+
+    private boolean isPromotionCurrentlyActive(Promotion promo, LocalDate today) {
+        if (promo.getStatus() != CommonStatus.ACTIVE) {
+            return false;
+        }
+        if (promo.getStartDate() != null && today.isBefore(promo.getStartDate())) {
+            return false;
+        }
+        if (promo.getEndDate() != null && today.isAfter(promo.getEndDate())) {
+            return false;
+        }
+        int usedCount = promo.getUsedCount() != null ? promo.getUsedCount() : 0;
+        int usageLimit = promo.getUsageLimit() != null ? promo.getUsageLimit() : 0;
+        return usedCount < usageLimit;
     }
 
     @Override
