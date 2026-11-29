@@ -47,7 +47,7 @@ public class PromotionController {
                 return ResponseEntity.ok(response);
         }
 
-        @GetMapping({ "/promotions/active", "/vouchers/active" })
+        @GetMapping({ "/promotions/active", "/vouchers/active", "/vouchers", "/promotions" })
         @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
         @Operation(summary = "Lấy danh sách mã khuyến mãi đang hoạt động")
         @ApiResponses({

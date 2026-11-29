@@ -433,5 +433,51 @@ class PromotionServiceImplTest {
                         verify(promotionRepository).save(samplePercentagePromo);
                         verify(promotionRepository, never()).delete(any(Promotion.class));
                 }
+
+                @Test
+                @DisplayName("getAllActivePromotions chỉ trả về voucher ACTIVE, còn hạn và còn lượt dùng")
+                void getAllActivePromotions_filtersExpiredNotStartedAndUsedUp() {
+                        Promotion expiredPromo = Promotion.builder()
+                                        .code("EXPIRED")
+                                        .name("Hết hạn")
+                                        .discountType(DiscountType.FIXED)
+                                        .discountValue(BigDecimal.valueOf(10000))
+                                        .startDate(LocalDate.now().minusDays(10))
+                                        .endDate(LocalDate.now().minusDays(1))
+                                        .usageLimit(50)
+                                        .usedCount(0)
+                                        .status(CommonStatus.ACTIVE)
+                                        .build();
+                        Promotion notStartedPromo = Promotion.builder()
+                                        .code("FUTURE")
+                                        .name("Chưa bắt đầu")
+                                        .discountType(DiscountType.FIXED)
+                                        .discountValue(BigDecimal.valueOf(10000))
+                                        .startDate(LocalDate.now().plusDays(1))
+                                        .endDate(LocalDate.now().plusDays(10))
+                                        .usageLimit(50)
+                                        .usedCount(0)
+                                        .status(CommonStatus.ACTIVE)
+                                        .build();
+                        Promotion usedUpPromo = Promotion.builder()
+                                        .code("USEDUP")
+                                        .name("Hết lượt")
+                                        .discountType(DiscountType.FIXED)
+                                        .discountValue(BigDecimal.valueOf(10000))
+                                        .startDate(LocalDate.now().minusDays(1))
+                                        .endDate(LocalDate.now().plusDays(10))
+                                        .usageLimit(10)
+                                        .usedCount(10)
+                                        .status(CommonStatus.ACTIVE)
+                                        .build();
+
+                        when(promotionRepository.findByStatus(CommonStatus.ACTIVE))
+                                        .thenReturn(java.util.List.of(samplePercentagePromo, expiredPromo, notStartedPromo, usedUpPromo));
+
+                        java.util.List<PromotionDto> result = promotionService.getAllActivePromotions();
+
+                        assertThat(result).hasSize(1);
+                        assertThat(result.get(0).getCode()).isEqualTo("SUMMER20");
+                }
         }
 }
