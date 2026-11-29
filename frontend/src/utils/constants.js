@@ -101,3 +101,5 @@ export const USER_ROLE = {
   ADMIN: 'ADMIN',
   STAFF: 'STAFF',
 }
+
+export const FORBIDDEN_ACCESS_MESSAGE = 'Bạn không có quyền truy cập chức năng này'

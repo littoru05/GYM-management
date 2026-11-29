@@ -12,13 +12,17 @@ function ConfirmDialog({
   cancelLabel = 'Hủy',
   variant = 'danger',
   loading = false,
+  icon: Icon = AlertTriangle,
+  iconClassName = 'bg-red-100 text-red-600',
+  confirmButtonProps = {},
+  cancelButtonProps = {},
 }) {
   return (
     <Modal open={open} onClose={onClose} title={title} size="sm">
       <div className="space-y-4">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
-            <AlertTriangle size={20} />
+          <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${iconClassName}`}>
+            <Icon size={20} />
           </div>
           <div className="flex-1 pt-1 text-sm text-gray-600">
             <p>{message}</p>
@@ -26,10 +30,10 @@ function ConfirmDialog({
         </div>
 
         <div className="flex justify-end gap-2 border-t border-gray-100 pt-4">
-          <Button variant="secondary" size="sm" onClick={onClose} disabled={loading}>
+          <Button variant="secondary" size="sm" onClick={onClose} disabled={loading} {...cancelButtonProps}>
             {cancelLabel}
           </Button>
-          <Button variant={variant} size="sm" onClick={onConfirm} loading={loading}>
+          <Button variant={variant} size="sm" onClick={onConfirm} loading={loading} {...confirmButtonProps}>
             {confirmLabel}
           </Button>
         </div>

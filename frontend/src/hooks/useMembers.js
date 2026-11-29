@@ -10,6 +10,14 @@ export function useMembersQuery({ page, size, keyword, status }) {
   })
 }
 
+export function useMemberQuery(id, { enabled = true } = {}) {
+  return useQuery({
+    queryKey: ['member', id],
+    queryFn: () => memberService.getMember(id),
+    enabled: Boolean(id) && enabled,
+  })
+}
+
 export function useCreateMember() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -28,8 +36,11 @@ export function useUpdateMember() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, payload }) => memberService.updateMember(id, payload),
-    onSuccess: (data) => {
+    onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['members'] })
+      if (variables?.id) {
+        queryClient.invalidateQueries({ queryKey: ['member', variables.id] })
+      }
       showSuccessToast(`Cập nhật thông tin hội viên "${data?.name || ''}" thành công!`)
     },
     onError: (error) => {
