@@ -1,10 +1,12 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { lazy, Suspense, useEffect } from 'react'
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import PublicLayout from './layouts/PublicLayout'
-import PrivateRoute from './components/routing/PrivateRoute'
+import ProtectedRoute from './components/routing/ProtectedRoute'
 import AdminLayout from './layouts/AdminLayout'
 import StaffLayout from './layouts/StaffLayout'
 import Loading from './components/common/Loading'
+import { registerNavigateHandler } from './api/axiosClient'
+import { showErrorToast } from './utils/toastService'
 
 // Public Pages (Route-level Code Splitting)
 const HomePage = lazy(() => import('./pages/public/HomePage'))
@@ -38,9 +40,34 @@ function PageFallback() {
   )
 }
 
+function NavigationBridge() {
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    registerNavigateHandler(navigate)
+
+    try {
+      const forbiddenReason = window.sessionStorage?.getItem('auth_forbidden_reason')
+      if (forbiddenReason) {
+        window.sessionStorage.removeItem('auth_forbidden_reason')
+        showErrorToast(forbiddenReason, null, { id: 'auth-forbidden' })
+      }
+    } catch {
+      // Ignore storage access failures
+    }
+
+    return () => {
+      registerNavigateHandler(null)
+    }
+  }, [navigate])
+
+  return null
+}
+
 function App() {
   return (
     <BrowserRouter>
+      <NavigationBridge />
       <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route element={<PublicLayout />}>
@@ -53,8 +80,9 @@ function App() {
 
           <Route path="/login" element={<LoginPage />} />
 
-          <Route element={<PrivateRoute allowedRoles={['ADMIN']} />}>
+          <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
             <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<Navigate to="/admin/dashboard" replace />} />
               <Route path="dashboard" element={<DashboardPage />} />
               <Route path="reports" element={<ReportsPage />} />
               <Route path="members" element={<MembersPage />} />
@@ -64,15 +92,18 @@ function App() {
               <Route path="inventory" element={<InventoryPage />} />
               <Route path="vouchers" element={<VouchersPage />} />
               <Route path="promotions" element={<VouchersPage />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Route>
 
-          <Route element={<PrivateRoute allowedRoles={['STAFF']} />}>
+          <Route element={<ProtectedRoute allowedRoles={['STAFF']} />}>
             <Route path="/staff" element={<StaffLayout />}>
+              <Route index element={<Navigate to="/staff/pos" replace />} />
               <Route path="pos" element={<PosPage />} />
               <Route path="check-in" element={<CheckInPage />} />
               <Route path="members" element={<MembersPage />} />
               <Route path="memberships" element={<PackagesPage />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Route>
 

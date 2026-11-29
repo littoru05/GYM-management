@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { FORBIDDEN_ACCESS_MESSAGE } from '../utils/constants.js'
 import { showErrorToast } from '../utils/toastService.js'
 import { useAuthStore } from '../store/useAuthStore.js'
 
@@ -71,6 +72,36 @@ export function clearStoredAuth() {
 }
 
 /**
+ * Safely extract current authenticated user from Zustand store or persisted storage.
+ */
+export function getStoredUser() {
+  try {
+    const authState = useAuthStore.getState()
+    if (authState?.user) {
+      return authState.user
+    }
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const persisted = window.localStorage.getItem('gym-auth')
+      if (persisted) {
+        const parsed = JSON.parse(persisted)
+        if (parsed?.state?.user) {
+          return parsed.state.user
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Lỗi khi đọc thông tin user từ storage:', err)
+  }
+  return null
+}
+
+let spaNavigateHandler = null
+
+export function registerNavigateHandler(navigateFn) {
+  spaNavigateHandler = typeof navigateFn === 'function' ? navigateFn : null
+}
+
+/**
  * Resolve API base URL dynamically based on environment and build configuration.
  * - Prioritizes VITE_API_BASE_URL if explicitly defined.
  * - In production mode (PROD), defaults to relative '/api' for seamless AWS ALB routing.
@@ -114,8 +145,33 @@ axiosClient.interceptors.request.use(
   (error) => Promise.reject(error)
 )
 
-// Flag to debounce redirection and prevent multiple overlapping redirects/toasts
+// Flags to debounce redirection and prevent multiple overlapping redirects/toasts
 let isRedirecting = false
+let isForbiddenRedirecting = false
+
+function redirectToStaffHome(forbiddenMsg) {
+  if (isForbiddenRedirecting) return
+  isForbiddenRedirecting = true
+
+  try {
+    if (spaNavigateHandler) {
+      spaNavigateHandler('/staff', { replace: true })
+    } else if (typeof window !== 'undefined') {
+      window.sessionStorage?.setItem('auth_forbidden_reason', forbiddenMsg)
+      if (window.location?.pathname !== '/staff') {
+        setTimeout(() => {
+          window.location.href = '/staff'
+        }, 150)
+      }
+    }
+  } catch {
+    // Bỏ qua lỗi truy cập storage/location trên môi trường đặc biệt
+  }
+
+  setTimeout(() => {
+    isForbiddenRedirecting = false
+  }, 1500)
+}
 
 // ==========================================
 // 2. RESPONSE INTERCEPTOR: Bắt toàn bộ mã lỗi từ server & mạng
@@ -196,9 +252,18 @@ axiosClient.interceptors.response.use(
       return Promise.reject(error)
     }
 
-    // 2.3. Bắt mã 403 Forbidden -> cảnh báo không có quyền
+    // 2.3. Bắt mã 403 Forbidden -> cảnh báo không có quyền và chuyển hướng về /staff cho STAFF
     if (status === 403) {
-      showErrorToast(error, 'Bạn không có quyền thực hiện thao tác này.', { id: 'auth-forbidden' })
+      if (!isAuthLoginRequest) {
+        showErrorToast(FORBIDDEN_ACCESS_MESSAGE, null, { id: 'auth-forbidden' })
+        error.userMessage = FORBIDDEN_ACCESS_MESSAGE
+
+        const currentUser = getStoredUser()
+        const role = currentUser?.role ? String(currentUser.role).toUpperCase() : ''
+        if (role !== 'ADMIN') {
+          redirectToStaffHome(FORBIDDEN_ACCESS_MESSAGE)
+        }
+      }
       return Promise.reject(error)
     }
 

@@ -209,9 +209,18 @@ console.log('--- STARTING INTERCEPTOR UNIT TESTS ---')
 
 // TEST 7: Response Interceptor - catches 403 Forbidden and 500 Server Error
 {
+  const { registerNavigateHandler } = await import('./src/api/axiosClient.js')
   const responseErrorHandler = axiosClient.interceptors.response.handlers[0].rejected
 
-  // 403
+  // 403 as STAFF redirects to /staff with warning message
+  useAuthStore.getState().setAuth({ id: 2, name: 'Staff', role: 'STAFF' }, 'staff-jwt-token')
+  let spaRedirectTarget = null
+  let spaRedirectOptions = null
+  registerNavigateHandler((to, opts) => {
+    spaRedirectTarget = to
+    spaRedirectOptions = opts
+  })
+
   let rejected403 = false
   try {
     await responseErrorHandler({
@@ -221,8 +230,14 @@ console.log('--- STARTING INTERCEPTOR UNIT TESTS ---')
   } catch (err) {
     rejected403 = true
     assert.strictEqual(err.response.status, 403)
+    assert.strictEqual(err.userMessage, 'Bạn không có quyền truy cập chức năng này')
   }
   assert.strictEqual(rejected403, true)
+  assert.strictEqual(spaRedirectTarget, '/staff', 'STAFF 403 must redirect to /staff')
+  assert.deepStrictEqual(spaRedirectOptions, { replace: true })
+
+  registerNavigateHandler(null)
+  useAuthStore.getState().clearAuth()
 
   // 500
   let rejected500 = false
@@ -237,7 +252,7 @@ console.log('--- STARTING INTERCEPTOR UNIT TESTS ---')
   }
   assert.strictEqual(rejected500, true)
 
-  console.log('✓ PASS: Response Interceptor catches 403 Forbidden and 500 Internal Server Error')
+  console.log('✓ PASS: Response Interceptor catches 403 Forbidden (redirects STAFF to /staff) and 500 Internal Server Error')
 }
 
 // ========================================================

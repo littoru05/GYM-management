@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import * as authService from '../services/authService'
+import { clearStoredAuth } from '../api/axiosClient'
 import { useAuthStore } from '../store/useAuthStore'
 import { showErrorToast, showSuccessToast } from '../utils/toastService'
 
@@ -46,6 +47,7 @@ export function useLogout() {
       // Token đã hết hạn hoặc mất kết nối vẫn cho phép đăng xuất client
     }
     clearAuth()
+    clearStoredAuth()
     showSuccessToast('Đã đăng xuất thành công!')
     navigate('/login', { replace: true })
   }

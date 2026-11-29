@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Phone, Mail, Clock, CheckCircle, Copy, Check, MessageSquare, ExternalLink } from 'lucide-react'
 import Modal from './Modal.jsx'
 import { formatDateTime, formatRelativeTime } from '../../utils/formatters.js'
-import { showSuccessToast } from '../../utils/toastService.js'
+import { copyToClipboard } from '../../utils/clipboard.js'
+import { showSuccessToast, showErrorToast } from '../../utils/toastService.js'
 
 /**
  * Modal hiển thị chi tiết thông tin liên hệ và nội dung lời nhắn của khách hàng
@@ -24,9 +25,13 @@ function NotificationDetailModal({ open, onClose, notification, onMarkAsRead }) 
   const customerMessage = notification.message || notification.notes || 'Không có nội dung lời nhắn.'
   const isRead = Boolean(notification.isRead)
 
-  const handleCopyPhone = () => {
+  const handleCopyPhone = async () => {
     if (customerPhone && customerPhone !== '—') {
-      navigator.clipboard?.writeText(customerPhone)
+      const success = await copyToClipboard(customerPhone)
+      if (!success) {
+        showErrorToast('Không thể sao chép số điện thoại. Vui lòng thử lại.')
+        return
+      }
       setCopied(true)
       showSuccessToast(`Đã sao chép số điện thoại: ${customerPhone}`)
       setTimeout(() => setCopied(false), 2000)

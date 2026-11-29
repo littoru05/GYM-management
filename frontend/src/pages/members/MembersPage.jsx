@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Search, Plus, Pencil, CreditCard } from 'lucide-react'
+import { Search, Plus, Pencil, CreditCard, Eye } from 'lucide-react'
 import { useDebounce } from '../../hooks/useDebounce'
 import { useMembersQuery } from '../../hooks/useMembers'
 import Input from '../../components/common/Input'
@@ -10,6 +10,7 @@ import Pagination from '../../components/common/Pagination'
 import TableSkeleton from '../../components/common/TableSkeleton'
 import EmptyState from '../../components/common/EmptyState'
 import MemberFormModal from './MemberFormModal'
+import MemberDetailModal from './MemberDetailModal'
 import SubscriptionModal from './SubscriptionModal'
 import { formatDate } from '../../utils/formatters'
 
@@ -37,6 +38,7 @@ function MembersPage() {
   const debouncedKeyword = useDebounce(keyword, 400)
 
   const [formModal, setFormModal] = useState({ open: false, member: null })
+  const [detailModal, setDetailModal] = useState({ open: false, member: null })
   const [subscriptionModal, setSubscriptionModal] = useState({ open: false, member: null })
 
   const { data, isLoading, isFetching } = useMembersQuery({
@@ -120,6 +122,14 @@ function MembersPage() {
                         <Button
                           size="sm"
                           variant="ghost"
+                          icon={Eye}
+                          onClick={() => setDetailModal({ open: true, member })}
+                        >
+                          Xem
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
                           icon={CreditCard}
                           onClick={() => setSubscriptionModal({ open: true, member })}
                         >
@@ -159,6 +169,13 @@ function MembersPage() {
         open={formModal.open}
         member={formModal.member}
         onClose={() => setFormModal({ open: false, member: null })}
+      />
+
+      <MemberDetailModal
+        open={detailModal.open}
+        member={detailModal.member}
+        onClose={() => setDetailModal({ open: false, member: null })}
+        onEdit={(selectedMember) => setFormModal({ open: true, member: selectedMember })}
       />
 
       <SubscriptionModal

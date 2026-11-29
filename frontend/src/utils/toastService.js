@@ -1,4 +1,5 @@
 import toast from 'react-hot-toast'
+import { FORBIDDEN_ACCESS_MESSAGE } from './constants.js'
 
 /**
  * Từ điển ánh xạ các mã lỗi kỹ thuật, exception class name hoặc chuỗi tiếng Anh từ Backend
@@ -84,7 +85,7 @@ const TECHNICAL_ERROR_DICTIONARY = [
   },
   {
     patterns: [/AccessDeniedException/i, /forbidden/i, /không có quyền/i],
-    message: 'Bạn không có quyền thực hiện thao tác này.',
+    message: FORBIDDEN_ACCESS_MESSAGE,
   },
 
   // 6. Mạng & Hạ tầng (ALB / Timeout / Disconnected)
@@ -186,7 +187,7 @@ export function formatErrorMessage(error, fallbackMessage = 'Thao tác thất b�
   const status = error.response?.status
   if (status === 401) return fallbackMessage || 'Email hoặc mật khẩu không chính xác.'
   if (status === 400) return fallbackMessage || 'Dữ liệu gửi lên không hợp lệ, vui lòng kiểm tra lại.'
-  if (status === 403) return 'Bạn không có quyền thực hiện thao tác này.'
+  if (status === 403) return FORBIDDEN_ACCESS_MESSAGE
   if (status === 404) return 'Không tìm thấy tài nguyên yêu cầu.'
   if (status === 409) return 'Dữ liệu đã tồn tại hoặc vi phạm trùng lặp trong hệ thống.'
   if (status === 502) return 'Cổng kết nối máy chủ (ALB) phản hồi lỗi (502 Bad Gateway). Vui lòng thử lại sau.'

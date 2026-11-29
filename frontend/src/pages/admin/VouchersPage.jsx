@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import {
   Plus,
   Pencil,
@@ -38,6 +38,8 @@ import {
   PROMOTION_STATUS_LABEL,
 } from '../../utils/constants'
 import { formatCurrency, formatDate } from '../../utils/formatters'
+import { copyToClipboard } from '../../utils/clipboard'
+import { showSuccessToast, showErrorToast } from '../../utils/toastService'
 
 const STATUS_VARIANT = {
   [PROMOTION_STATUS.ACTIVE]: 'green',
@@ -76,8 +78,17 @@ function VouchersPage() {
   const [drawerState, setDrawerState] = useState({ open: false, voucher: null })
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [copiedCode, setCopiedCode] = useState(null)
+  const copyTimerRef = useRef(null)
   const [currentPage, setCurrentPage] = useState(0)
   const pageSize = 10
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
 
   // Queries & Mutations
   const { data: vouchers = [], isLoading } = usePromotionsQuery({
@@ -101,11 +112,19 @@ function VouchersPage() {
   const deleteMutation = useDeletePromotion()
 
   // Copy code to clipboard
-  const handleCopyCode = (code) => {
-    navigator.clipboard.writeText(code)
+  const handleCopyCode = async (code) => {
+    if (!code) return
+    const success = await copyToClipboard(code)
+    if (!success) {
+      showErrorToast('Không thể sao chép mã voucher. Vui lòng thử lại.')
+      return
+    }
     setCopiedCode(code)
-    toast.success(`Đã sao chép mã "${code}"`)
-    setTimeout(() => {
+    showSuccessToast(`Đã sao chép mã "${code}"`)
+    if (copyTimerRef.current) {
+      clearTimeout(copyTimerRef.current)
+    }
+    copyTimerRef.current = setTimeout(() => {
       setCopiedCode((prev) => (prev === code ? null : prev))
     }, 2000)
   }
@@ -372,8 +391,13 @@ function VouchersPage() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => handleCopyCode(voucher.code)}
-                            className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleCopyCode(voucher.code)
+                            }}
+                            data-testid={`copy-voucher-${voucher.code}`}
+                            aria-label={`Sao chép mã voucher ${voucher.code}`}
+                            className="cursor-pointer rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
                             title="Sao chép mã voucher"
                           >
                             {isCopied ? (
