@@ -169,4 +169,40 @@ class MemberControllerTest {
                 .andExpect(jsonPath("$.error").value("Not Found"))
                 .andExpect(jsonPath("$.message").value("Không tìm thấy hội viên với mã hoặc ID: 999"));
     }
+
+    @Test
+    @DisplayName("TC-114: Payload POST /api/members chấp nhận healthNote, health_note và trả về đủ gender, address, healthNotes/healthNote")
+    void createMember_WithProfileFieldsAndAliases_ReturnsFullFields() throws Exception {
+        MemberDto responseDto = MemberDto.builder()
+                .id("2")
+                .code("M0002")
+                .name("Le Thi C")
+                .phone("0911223344")
+                .gender("Nữ")
+                .address("123 Nguyễn Huệ, TP.HCM")
+                .healthNotes("Không có bệnh nền")
+                .status("ACTIVE")
+                .build();
+
+        when(memberService.createMember(any(MemberDto.class))).thenReturn(responseDto);
+
+        String payloadWithHealthNote = """
+                {
+                  "name": "Le Thi C",
+                  "phone": "0911223344",
+                  "gender": "Nữ",
+                  "address": "123 Nguyễn Huệ, TP.HCM",
+                  "health_note": "Không có bệnh nền"
+                }
+                """;
+
+        mockMvc.perform(post("/api/members")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payloadWithHealthNote))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.gender").value("Nữ"))
+                .andExpect(jsonPath("$.address").value("123 Nguyễn Huệ, TP.HCM"))
+                .andExpect(jsonPath("$.healthNotes").value("Không có bệnh nền"))
+                .andExpect(jsonPath("$.healthNote").value("Không có bệnh nền"));
+    }
 }

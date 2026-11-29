@@ -1,5 +1,6 @@
 package com.example.GYM_management_api.dtos;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -56,6 +57,7 @@ public class MemberDto {
     private String address;
 
     @Schema(description = "Ghi chú sức khỏe", example = "Sức khỏe tốt, không có bệnh nền")
+    @JsonAlias({"healthNote", "health_note"})
     private String healthNotes;
 
     @Schema(description = "ID gói tập đăng ký (nếu có)", example = "1")
@@ -93,6 +95,10 @@ public class MemberDto {
 
     public void setMembershipHistory(List<MemberSubscriptionDto> history) {
         this.subscriptions = history;
+    }
+
+    public String getHealthNote() {
+        return healthNotes;
     }
 
     public void setCreatedAt(java.time.LocalDateTime createdAt) {
